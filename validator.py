@@ -2,7 +2,7 @@
 import re
 from datetime import date, time
 
-PII = re.compile(r"(?<!\d)(?:\d[ -]?){12}(?!\d)|(?:\+?91[ -]?)?[6-9](?:[ -]?\d){9}\b|[\w.+-]+@[\w.-]+")
+from rules import PII
 BANNED = re.compile(r"guarantee|refund approved|cancelled|confirmed|pakka", re.I)
 
 SCHEDULE = {
@@ -21,7 +21,7 @@ def render(row, lang):
 
 
 def validate(text, row, lang):
-    if not row or not text or PII.search(text) or BANNED.search(text):
+    if not row or not text or PII.search(re.sub(r"\d{4}-\d\d-\d\d, \d\d:\d\d-\d\d:\d\d", "", text)) or BANNED.search(text):
         return False
     if not re.fullmatch(r"SR-[0-9]{5}", row["ticket"]):
         return False

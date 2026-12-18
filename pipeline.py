@@ -1,107 +1,174 @@
-import re
 from collections import defaultdict
-from datetime import datetime
-from validator import PII, render, validate
+from datetime import datetime, timedelta, timezone, time
+import os
+import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from rules import RULES, automated, clean, mask, references, plain
+from validator import render, validate
 
 AUTO, REVIEW, HUMAN, SKIP = ROUTES = (
     "AUTO_SEND", "DRAFT_FOR_REVIEW", "ESCALATE_HUMAN", "NO_REPLY"
 )
-ID = re.compile(r"\b(SR|KH)[ -]+([0-9]+)\b", re.I)
-PLAIN = (
-    r"hi could you share the status of sr-\d+ thanks|please confirm the date|"
-    r"(?:sr-\d+ )?status(?: please)?|can you tell me when sr-\d+ is scheduled i need to take leave from work|"
-    r"my service sr-\d+ is it confirmed for tomorrow|hi sr-\d+ any update|"
-    r"sr-\d+ kab hoga please batao|when is the visit|when is my visit scheduled"
-)
+SLA = {"P0": 15, "P1": 60, "P2": 240, "P3": 480, "P4": None}
+ZONE = os.getenv("BUSINESS_TZ", "Asia/Kolkata")
+try:
+    BUSINESS = ZoneInfo(ZONE)
+except ZoneInfoNotFoundError:
+    if ZONE != "Asia/Kolkata":
+        raise
+    BUSINESS = timezone(timedelta(hours=5, minutes=30))
+MAX_AGE = timedelta(minutes=int(os.getenv("MAX_EXPORT_MINUTES", "600")))
+WINDOW = timedelta(minutes=5)
 
 
-def inspect_message(msg, tickets):
-    raw = msg["subject"] + " " + msg["body"]
-    clean = PII.sub("[REDACTED]", raw).lower()
-    ids = {f"{prefix.upper()}-{digits}" for prefix, digits in ID.findall(clean)}
-    key = next(iter(ids)) if len(ids) == 1 else None
-    row = tickets.get(key)
-    lang = "hi" if re.search(r"\b(kab|mera|aayega|batao)\b", clean) else "en"
-    return msg["id"], datetime.fromisoformat(msg["received"]), clean, key, row, lang
+class Invalid(ValueError):
+    pass
 
 
-def decide(text, key, row, received, count, lang):
-    has = lambda pattern: re.search(pattern, text)
-    risks = []
-    if has(r"burning|smell|smoke|shock|sparking"):
-        risks.append("Urgent appliance safety concern")
-    if has(r"consumer forum|legal|lawyer|sue\b"):
-        risks.append("Legal or consumer forum threat")
-    if has(r"rude|misconduct|cash|wrong technician behaviour"):
-        risks.append("Staff conduct or cash demand")
+def aware(value):
+    instant = datetime.fromisoformat(value)
+    if instant.utcoffset() is None:
+        raise Invalid("NAIVE_DATETIME")
+    return instant.astimezone(timezone.utc)
+
+
+def visit(row):
+    slot = row.get("slot")
+    if not isinstance(slot, str) or not re.fullmatch(r"\d\d:\d\d-\d\d:\d\d", slot):
+        raise Invalid("INVALID_SLOT")
+    start, end = map(time.fromisoformat, slot.split("-"))
+    if start >= end:
+        raise Invalid("INVALID_SLOT")
+    day = datetime.strptime(row["visit_date"], "%Y-%m-%d").date()
+    return datetime.combine(day, start, BUSINESS)
+
+
+def index(export):
+    tickets = {}
+    for row in export["tickets"]:
+        if not isinstance(row, dict) or not isinstance(row.get("ticket"), str):
+            raise Invalid("INVALID_EXPORT")
+        key = row["ticket"]
+        tickets[key] = row if tickets.get(key, row) == row else None
+    return tickets
+
+
+def decision(route, reason, priority="P3", draft=None, phrase="", check="N/A"):
+    return dict(route=route, reason=reason, priority=priority, sla_minutes=SLA[priority],
+                draft_reply=draft, matched_phrase=phrase, validator_result=check)
+
+
+def decide(text, row, received, stamp, count, lang, secure):
+    for rule, priority in (("safety", "P0"), ("abuse", "P0"), ("legal", "P1")):
+        hit = RULES[rule].search(text)
+        if hit:
+            return decision(HUMAN, f"{rule.title()} concern — {hit[0]}", priority, phrase=hit[0])
+    if row:
+        status = row["status"]
+        if status == "closed":
+            return decision(HUMAN, "Closed case needs verification", "P1")
+        if status == "scheduled" and received >= visit(row):
+            return decision(HUMAN, "Visit window already started", "P1")
     if count >= 3:
-        risks.append("Second or later follow-up")
-    if row and row["status"] == "closed":
-        risks.append("Closed ticket requires verification")
-    if row and row["status"] == "scheduled" and row["slot"] and row["visit_date"]:
-        start = datetime.fromisoformat(row["visit_date"] + "T" + row["slot"].split("-")[0])
-        if received >= start.replace(tzinfo=received.tzinfo):
-            risks.append("Visit window already started in the morning export")
-    if risks:
-        return HUMAN, ". ".join(risks), None
-    if has(r"invoice.*overdue"):
-        return SKIP, "Forward to Accounts Payable", None
-    if has(r"partnership.*platform|sales pitch"):
-        return SKIP, "Forward to Business Development", None
-    if has(r"aadhaar|\[redacted\]"):
-        return REVIEW, "Sensitive information requires secure handling", "Please avoid sending personal identification numbers by email. Your documents need secure review."
-    if has(r"refund|money back"):
-        return REVIEW, "Refund records unavailable", "We’re sorry for the wait. Our team needs to check the refund status for your order."
-    if has("cancel"):
-        return REVIEW, "Cancellation requires staff action", "We received your cancellation request. It still needs to be processed."
-    if has("installation"):
-        return REVIEW, "Installation policy unavailable", "Please share the brand and model so our team can check installation options."
+        return decision(HUMAN, "Second or later follow-up", "P2")
+    for rule, team in (("invoice", "Accounts Payable"), ("sales", "Business Development")):
+        if hit := RULES[rule].search(text):
+            return decision(SKIP, "Forward to " + team, "P4", phrase=hit[0].split()[0])
+    if secure:
+        return decision(REVIEW, "Secure document review", draft="Please avoid sending identity numbers by email.")
+    for rule, reason, draft in [
+        ("refund", "Refund records unavailable", "We’re sorry for the wait. Our team needs to check your refund status."),
+        ("cancel", "Cancellation needs staff action", "We received your cancellation request. It still needs to be processed."),
+        ("install", "Installation policy unavailable", "Please share the brand and model so we can check installation options.")]:
+        if hit := RULES[rule].search(text):
+            return decision(REVIEW, reason, draft=draft, phrase=hit[0])
     if not row:
-        reason = "Unknown ticket" if re.fullmatch(r"SR-\d{5}", key or "") else "Missing, ambiguous or malformed ticket"
-        return REVIEW, reason, "Please check and resend your full service ticket number."
-    if count > 1 or has(r"again|following up|still waiting"):
-        return REVIEW, "First follow-up requires review", "Sorry for the wait. Our team needs to recheck your visit details."
-    if row["status"] == "unassigned":
-        draft = ("Abhi technician assign nahi hua hai. Visit ki date abhi available nahi hai."
-                 if lang == "hi" else "No technician or visit date has been assigned yet.")
-        return REVIEW, "Unassigned ticket", draft
+        return decision(REVIEW, "No unique ticket match", draft="Please check and resend your full service ticket number.")
+    if count > 1 or RULES["chaser"].search(text):
+        return decision(REVIEW, "First follow-up", "P2", "Sorry for the wait. We need to recheck the visit details.")
+    if status == "unassigned":
+        return decision(REVIEW, "Unassigned ticket", draft=(
+            "Abhi technician assign nahi hua hai. Visit ki date abhi available nahi hai."
+            if lang == "hi" else "No technician or visit date has been assigned yet."))
+    if not timedelta() <= received - stamp <= MAX_AGE:
+        return decision(REVIEW, "Export outside freshness window")
+    if status in ("scheduled", "awaiting_part") and plain(text):
+        draft = render(row, lang)
+        if validate(draft, row, lang):
+            return decision(AUTO, "Plain status request, " + status, draft=draft, check="PASS")
+        return decision(REVIEW, "Template validation failed", check="FAIL")
+    return decision(REVIEW, "Needs manual verification")
 
-    # Allow only known, neutral subject and body patterns. Unknown wording goes to staff.
-    normalized = ID.sub(lambda m: m[1] + "-" + m[2], text)
-    body = re.sub(r"[^\w-]+", " ", normalized.replace(" - ", " ")).strip()
-    subject = r"(?:status of my service request|when will my service happen ticket sr-\d+|status|service request status|technician visit|service request)"
-    if row["status"] in ("scheduled", "awaiting_part") and re.fullmatch(subject + " (?:" + PLAIN + ")", body):
-        return AUTO, "Plain status request, " + row["status"], render(row, lang)
-    return REVIEW, "Needs manual verification", None
+
+def consolidate(thread):
+    if len(thread) < 2 or not any(m["route"] == HUMAN for m in thread):
+        return
+    first = min((m for m in thread if m["route"] == HUMAN), key=lambda m: m["priority"])
+    primary = thread[-1]
+    reason = f"Grouped under {primary['id']}. {first['reason']}"
+    for m in thread:
+        m.update(decision(HUMAN, reason, first["priority"], phrase=first["matched_phrase"]))
+    primary["draft_reply"] = ("Your safety is our priority. This needs urgent staff attention."
+                              if first["priority"] == "P0" else
+                              "We’re sorry you’ve had to follow up. Our team needs to check the latest status.")
 
 
 def process(data):
-    tickets = {r["ticket"]: r for r in data["open_tickets_export"]["tickets"]}
-    messages = sorted((inspect_message(m, tickets) for m in data["inbox"]), key=lambda x: x[1])
-    threads = defaultdict(list)
-    results = []
-    for mid, received, text, key, row, lang in messages:
-        case = key if row else mid
-        thread = threads[case]
-        route, reason, draft = decide(text, key, row, received, len(thread)+1, lang)
-        check = "N/A"
-        if route == AUTO:
-            if validate(draft, row, lang):
-                check = "PASS"
-            else:
-                route, reason, draft, check = REVIEW, "Template validation failed", None, "FAIL"
-        item = dict(id=mid, case_id=case, route=route, reason=reason, ticket_found=bool(row),
-                    draft_reply=draft, validator_result=check,
-                    secure_handling=bool(re.search(r"aadhaar|\[redacted\]", text)))
-        thread.append(item)
-        results.append(item)
+    threads, seen, recent = defaultdict(list), set(), {}
+    results, pending = [], []
+    for i, msg in enumerate(data.get("inbox") or []):
+        mid = f"invalid-{i+1}"
+        try:
+            if not isinstance(msg, dict) or not isinstance(msg.get("id"), str) or not msg["id"].strip():
+                raise Invalid("INVALID_ID")
+            mid = msg["id"]
+            received = aware(msg["received"])
+            text = mask(clean(msg["subject"] + "\n" + msg["body"]))
+            pending.append((received, mid, msg, text))
+        except Exception as exc:
+            results.append(failure(mid, exc))
+    if not pending:
+        return results
+    try:
+        export = data["open_tickets_export"]
+        tickets = index(export)
+        stamp = aware(export["exported_at"])
+    except Exception as exc:
+        return results + [failure(mid, exc) for _, mid, _, _ in pending]
 
+    for received, mid, msg, text in sorted(pending, key=lambda item: item[0]):
+        try:
+            sender = (msg.get("sender") or "").strip().casefold()
+            fingerprint = sender, " ".join(text.split())
+            if mid in seen or (sender and fingerprint in recent and received - recent[fingerprint] <= WINDOW):
+                continue
+            seen.add(mid)
+            recent[fingerprint] = received
+            ids = references(text)
+            key = next(iter(ids["SR"])) if len(ids["SR"]) == 1 and len(ids["KH"]) <= 1 else None
+            if key in tickets and tickets[key] is None:
+                raise Invalid("CONFLICTING_TICKET")
+            row = tickets.get(key)
+            loop = automated(msg)
+            case = key if row and not loop else mid
+            lang = "hi" if re.search(r"\b(kab|mera|aayega|batao)\b", text) else "en"
+            secure = bool(RULES["document"].search(text))
+            outcome = (decision(SKIP, "Automated mail suppressed", "P4") if loop else
+                       decide(text, row, received, stamp, len(threads[case])+1, lang, secure))
+            item = dict(id=mid, case_id=case, ticket_found=bool(row), secure_handling=secure,
+                        received=received.isoformat(), error_code=None, **outcome)
+            if row and not loop:
+                threads[case].append(item)
+            results.append(item)
+        except Exception as exc:
+            results.append(failure(mid, exc))
     for thread in threads.values():
-        if len(thread) > 1 and any(m["route"] == HUMAN for m in thread):
-            primary = thread[-1]
-            reasons = ". ".join(dict.fromkeys(m["reason"] for m in thread if m["route"] == HUMAN))
-            for m in thread:
-                m.update(route=HUMAN, reason=f"Grouped under {primary['id']}. {reasons}",
-                         draft_reply=None, validator_result="N/A")
-            primary["draft_reply"] = "We’re sorry you’ve had to follow up. Our team needs to check the latest status of your visit."
+        consolidate(thread)
     return results
+
+
+def failure(mid, exc):
+    code = str(exc) if isinstance(exc, Invalid) else type(exc).__name__
+    return dict(id=mid, case_id=mid, ticket_found=False, secure_handling=True, received=None,
+                error_code=code, **decision(HUMAN, "Input error — " + code, "P1"))
