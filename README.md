@@ -1,5 +1,7 @@
 # Kelvin inbox review
 
+**[Watch the screen recording (2 min 30 sec, MP4)](https://raw.githubusercontent.com/abhishekpatil1795/kelvin-inbox-review/main/examples/Kevin.mp4)**
+
 **[Try the live demo](https://kelvin-inbox-review.onrender.com)** · [Client note](NOTE.md) · [Changes and 20 reproductions](CHANGELOG.md) · [Risk register](RISKS.md)
 
 A review-only pilot for service emails. Delivery is disabled. The public workspace uses a sanitized fictional snapshot with synthetic sender and owner addresses. No sign-in needed.
