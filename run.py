@@ -9,7 +9,7 @@ if not SOURCE.exists():
 
 
 def reports(rows, folder):
-    folder.mkdir(exist_ok=True)
+    folder.mkdir(exist_ok=True, parents=True)
     summary = " | ".join(f"{route} {sum(m['route'] == route for m in rows)}" for route in ROUTES)
     (folder / "results.json").write_text(json.dumps(rows, indent=2, ensure_ascii=False), encoding="utf8")
     lines = ["# Kelvin inbox review", "", summary, "", " | ".join(rows[0] if rows else ['id', 'route']), " | ".join(["---"] * (len(rows[0]) if rows else 2))]
@@ -19,4 +19,8 @@ def reports(rows, folder):
 
 
 if __name__ == "__main__":
-    reports(process(json.loads(SOURCE.read_text(encoding="utf8"))), ROOT / "outputs")
+    folder = ROOT / "outputs"
+    if SOURCE.name != "sample.json":
+        folder /= "private"
+    print(f"Source {SOURCE.name} → {folder.relative_to(ROOT)}".replace("→", "->"))
+    reports(process(json.loads(SOURCE.read_text(encoding="utf8"))), folder)

@@ -4,6 +4,7 @@ import os
 import re
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from security import owns, Limits
 from rules import RULES, automated, clean, mask, references, plain
 from validator import render, validate
 
@@ -59,7 +60,7 @@ def decision(route, reason, priority="P3", draft=None, phrase="", check="N/A"):
                 draft_reply=draft, matched_phrase=phrase, validator_result=check)
 
 
-def decide(text, row, received, stamp, count, lang, secure):
+def decide(text, row, received, stamp, count, lang, secure, verified):
     for rule, priority in (("safety", "P0"), ("abuse", "P0"), ("legal", "P1")):
         hit = RULES[rule].search(text)
         if hit:
@@ -94,6 +95,9 @@ def decide(text, row, received, stamp, count, lang, secure):
     if not timedelta() <= received - stamp <= MAX_AGE:
         return decision(REVIEW, "Export outside freshness window")
     if status in ("scheduled", "awaiting_part") and plain(text):
+        if not verified:
+            return decision(REVIEW, "Verify sender against ticket owner")
+        row = {key: row[key] for key in ("ticket", "status", "visit_date", "slot")}
         draft = render(row, lang)
         if validate(draft, row, lang):
             return decision(AUTO, "Plain status request, " + status, draft=draft, check="PASS")
@@ -115,12 +119,13 @@ def consolidate(thread):
 
 
 def process(data):
+    limits = Limits()
     threads, seen, recent = defaultdict(list), set(), {}
     results, pending = [], []
     for i, msg in enumerate(data.get("inbox") or []):
         mid = f"invalid-{i+1}"
         try:
-            if not isinstance(msg, dict) or not isinstance(msg.get("id"), str) or not msg["id"].strip():
+            if not isinstance(msg, dict) or not isinstance(msg.get("id"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", msg["id"]):
                 raise Invalid("INVALID_ID")
             mid = msg["id"]
             received = aware(msg["received"])
@@ -154,8 +159,13 @@ def process(data):
             case = key if row and not loop else mid
             lang = "hi" if re.search(r"\b(kab|mera|aayega|batao)\b", text) else "en"
             secure = bool(RULES["document"].search(text))
+            limit = limits.check(sender, received, ids["SR"])
             outcome = (decision(SKIP, "Automated mail suppressed", "P4") if loop else
-                       decide(text, row, received, stamp, len(threads[case])+1, lang, secure))
+                       decide(text, row, received, stamp, len(threads[case])+1, lang, secure, owns(sender, row)))
+            if outcome["route"] not in (SKIP, HUMAN):
+                if limit and sender:
+                    outcome = decision(HUMAN, limit, "P1")
+
             item = dict(id=mid, case_id=case, ticket_found=bool(row), secure_handling=secure,
                         received=received.isoformat(), error_code=None, **outcome)
             if row and not loop:

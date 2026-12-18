@@ -1,60 +1,10 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kelvin · Inbox review</title>
-<style>
-*{box-sizing:border-box}body{margin:auto;max-width:1100px;padding:4vw;background:#f6f7f4;color:#152e32;font:16px/1.5 system-ui}
-header,nav,summary{display:flex;align-items:center;gap:14px}header{justify-content:space-between;border-bottom:1px solid #cad6d0;padding-bottom:18px}
-strong{letter-spacing:2px}a{color:#11635e}h1{letter-spacing:-2px;font-size:clamp(34px,5vw,54px);margin:32px 0 0}
-p{margin:4px 0 20px;color:#506468}nav{flex-wrap:wrap;margin:30px 0 18px}
-button, input{border-radius:10px;border:1px solid #cad6d0;padding:12px;background:white;color:inherit;font:inherit}
-button,summary{cursor:pointer}button[aria-pressed=true]{background:#143e40;color:white}input{min-width:0;flex:1}
-details{background:white;border-bottom:1px solid #e2e8e3;padding:17px}
-summary{display:grid;grid-template-columns:42px 110px 135px 1fr 16px;font-size:14px}
-summary:after{content:'+';font-size:20px}details[open] summary:after{content:'−'}
-b{padding:5px 9px;border-radius:6px;background:#eef0f2;font-size:13px;text-align:center}
-.AUTO_SEND{color:#076244;background:#dbf6ea}.ESCALATE_HUMAN{color:#9d362c;background:#ffe8e5}.DRAFT_FOR_REVIEW{color:#855003;background:#fff2ce}
-article{margin:15px 0 0;padding:16px;background:#f4f8f6;border-radius:8px}
-small{color:#52686b}#list{border-radius:12px;overflow:hidden}
-@media(max-width:700px){summary{grid-template-columns:34px 1fr 112px 14px}summary span{grid-area:2/1/3/5}input{flex-basis:100%}nav{gap:6px}button{font-size:14px}}
-</style>
+<link rel="stylesheet" href="./style.css">
 <header><strong>KELVIN / SUPPORT</strong><a href="/results.json" download>Export JSON ↓</a></header>
 <h1>Inbox review</h1>
 <p>11 December 2026 · 07:00 IST ticket snapshot · Demo only, delivery disabled</p>
 <nav id="filters"><input id="search" aria-label="Search cases" placeholder="Find a ticket or message"></nav>
 <p id="status" aria-live="polite">Loading decisions…</p><main id="list"></main>
-<script>
-const labels={ALL:'All',AUTO_SEND:'Auto-send',DRAFT_FOR_REVIEW:'Review',ESCALATE_HUMAN:'Escalate',NO_REPLY:'No reply'}
-const el=id=>document.getElementById(id)
-let active='ALL'
-function element(tag,text,cls=''){
- const node=document.createElement(tag)
- node.textContent=text
- node.className=cls
- return node
-}
-Promise.all([fetch('/results.json').then(r=>r.json()),fetch('/health').then(r=>r.text())]).then(([rows,source])=>{
- function render(){
-  const matches=rows.filter(m=>(active==='ALL'||m.route===active)&&
-   [m.id,m.case_id,m.reason].join(' ').toLowerCase().includes(el('search').value.toLowerCase()))
-  el('status').textContent=matches.length+' messages · '+new Set(matches.map(m=>m.case_id)).size+' cases · '+source
-  el('list').replaceChildren()
-  for(const m of matches){
-   const d=element('details',''),s=element('summary','')
-   s.append(element('code',m.id),element('code',m.ticket_found?m.case_id:'—'),element('b',labels[m.route],m.route),element('span',m.reason))
-   const a=element('article','')
-   a.append(element('p',m.draft_reply||'No reply drafted.'),element('small','Validator · '+m.validator_result+(m.secure_handling?'   /   Secure handling required':'')))
-   d.append(s,a)
-   el('list').append(d)
-  }
-  document.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.value===active))
- }
- for(const [key,label] of Object.entries(labels)){
-  const b=element('button',label+'  '+rows.filter(m=>key==='ALL'||m.route===key).length)
-  b.value=key
-  b.onclick=()=>{active=key;render()}
-  el('filters').insertBefore(b,el('search'))
- }
- el('search').oninput=render
- render()
-}).catch(()=>el('status').textContent='Could not load decisions. Reload to retry.')
-</script></html>
+<script src="./app.js" defer></script></html>

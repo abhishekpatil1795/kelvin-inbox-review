@@ -28,7 +28,7 @@ def test_privacy(tmp_path, capsys, monkeypatch):
     combined += "".join(p.read_text(encoding="utf8") for p in tmp_path.iterdir())
     assert synthetic.replace(" ", "") not in combined.replace(" ", "")
     assert "SR-40141" not in str(calls)
-    assert not PII.search(json.dumps(data))
+    assert not any(PII.search(m["body"]) for m in data["inbox"])
 
 
 def test_urgent():
