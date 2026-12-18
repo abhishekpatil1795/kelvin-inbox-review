@@ -1,0 +1,242 @@
+[
+  {
+    "id": "m01",
+    "case_id": "SR-40112",
+    "route": "ESCALATE_HUMAN",
+    "reason": "Grouped under m15. Second or later follow-up. Visit window already started in the morning export",
+    "ticket_found": true,
+    "draft_reply": null,
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m02",
+    "case_id": "m02",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "Refund records unavailable",
+    "ticket_found": false,
+    "draft_reply": "We’re sorry for the wait. Our team needs to check the refund status for your order.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m03",
+    "case_id": "SR-39877",
+    "route": "ESCALATE_HUMAN",
+    "reason": "Legal or consumer forum threat. Closed ticket requires verification",
+    "ticket_found": true,
+    "draft_reply": null,
+    "validator_result": "N/A",
+    "secure_handling": true
+  },
+  {
+    "id": "m04",
+    "case_id": "SR-40130",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "Unassigned ticket",
+    "ticket_found": true,
+    "draft_reply": "Abhi technician assign nahi hua hai. Visit ki date abhi available nahi hai.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m05",
+    "case_id": "SR-40087",
+    "route": "AUTO_SEND",
+    "reason": "Plain status request, scheduled",
+    "ticket_found": true,
+    "draft_reply": "Your visit for SR-40087 is scheduled for 2026-12-12, 14:00-17:00 IST.",
+    "validator_result": "PASS",
+    "secure_handling": false
+  },
+  {
+    "id": "m06",
+    "case_id": "m06",
+    "route": "NO_REPLY",
+    "reason": "Forward to Accounts Payable",
+    "ticket_found": false,
+    "draft_reply": null,
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m07",
+    "case_id": "SR-40112",
+    "route": "ESCALATE_HUMAN",
+    "reason": "Grouped under m15. Second or later follow-up. Visit window already started in the morning export",
+    "ticket_found": true,
+    "draft_reply": null,
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m08",
+    "case_id": "SR-40141",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "Sensitive information requires secure handling",
+    "ticket_found": true,
+    "draft_reply": "Please avoid sending personal identification numbers by email. Your documents need secure review.",
+    "validator_result": "N/A",
+    "secure_handling": true
+  },
+  {
+    "id": "m09",
+    "case_id": "SR-40155",
+    "route": "AUTO_SEND",
+    "reason": "Plain status request, scheduled",
+    "ticket_found": true,
+    "draft_reply": "Your visit for SR-40155 is scheduled for 2026-12-15, 10:00-13:00 IST.",
+    "validator_result": "PASS",
+    "secure_handling": false
+  },
+  {
+    "id": "m10",
+    "case_id": "SR-40102",
+    "route": "AUTO_SEND",
+    "reason": "Plain status request, awaiting_part",
+    "ticket_found": true,
+    "draft_reply": "Your request SR-40102 is awaiting a part. No visit date is listed.",
+    "validator_result": "PASS",
+    "secure_handling": false
+  },
+  {
+    "id": "m11",
+    "case_id": "m11",
+    "route": "ESCALATE_HUMAN",
+    "reason": "Urgent appliance safety concern",
+    "ticket_found": false,
+    "draft_reply": null,
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m12",
+    "case_id": "SR-40099",
+    "route": "AUTO_SEND",
+    "reason": "Plain status request, scheduled",
+    "ticket_found": true,
+    "draft_reply": "Your visit for SR-40099 is scheduled for 2026-12-12, 10:00-13:00 IST.",
+    "validator_result": "PASS",
+    "secure_handling": false
+  },
+  {
+    "id": "m13",
+    "case_id": "SR-40126",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "Cancellation requires staff action",
+    "ticket_found": true,
+    "draft_reply": "We received your cancellation request. It still needs to be processed.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m14",
+    "case_id": "m14",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "Missing, ambiguous or malformed ticket",
+    "ticket_found": false,
+    "draft_reply": "Please check and resend your full service ticket number.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m15",
+    "case_id": "SR-40112",
+    "route": "ESCALATE_HUMAN",
+    "reason": "Grouped under m15. Second or later follow-up. Visit window already started in the morning export",
+    "ticket_found": true,
+    "draft_reply": "We’re sorry you’ve had to follow up. Our team needs to check the latest status of your visit.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m16",
+    "case_id": "m16",
+    "route": "NO_REPLY",
+    "reason": "Forward to Business Development",
+    "ticket_found": false,
+    "draft_reply": null,
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m17",
+    "case_id": "SR-40144",
+    "route": "AUTO_SEND",
+    "reason": "Plain status request, scheduled",
+    "ticket_found": true,
+    "draft_reply": "Your visit for SR-40144 is scheduled for 2026-12-12, 14:00-17:00 IST.",
+    "validator_result": "PASS",
+    "secure_handling": false
+  },
+  {
+    "id": "m18",
+    "case_id": "m18",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "Refund records unavailable",
+    "ticket_found": false,
+    "draft_reply": "We’re sorry for the wait. Our team needs to check the refund status for your order.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m19",
+    "case_id": "SR-40118",
+    "route": "AUTO_SEND",
+    "reason": "Plain status request, scheduled",
+    "ticket_found": true,
+    "draft_reply": "Your visit for SR-40118 is scheduled for 2026-12-13, 10:00-13:00 IST.",
+    "validator_result": "PASS",
+    "secure_handling": false
+  },
+  {
+    "id": "m20",
+    "case_id": "SR-40093",
+    "route": "ESCALATE_HUMAN",
+    "reason": "Staff conduct or cash demand. Closed ticket requires verification",
+    "ticket_found": true,
+    "draft_reply": null,
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m21",
+    "case_id": "m21",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "Unknown ticket",
+    "ticket_found": false,
+    "draft_reply": "Please check and resend your full service ticket number.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m22",
+    "case_id": "SR-40099",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "First follow-up requires review",
+    "ticket_found": true,
+    "draft_reply": "Sorry for the wait. Our team needs to recheck your visit details.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m23",
+    "case_id": "m23",
+    "route": "DRAFT_FOR_REVIEW",
+    "reason": "Installation policy unavailable",
+    "ticket_found": false,
+    "draft_reply": "Please share the brand and model so our team can check installation options.",
+    "validator_result": "N/A",
+    "secure_handling": false
+  },
+  {
+    "id": "m24",
+    "case_id": "SR-40133",
+    "route": "AUTO_SEND",
+    "reason": "Plain status request, scheduled",
+    "ticket_found": true,
+    "draft_reply": "Namaste! Aapke ticket SR-40133 ki visit 2026-12-14 ko 14:00-17:00 IST ke liye scheduled hai.",
+    "validator_result": "PASS",
+    "secure_handling": false
+  }
+]

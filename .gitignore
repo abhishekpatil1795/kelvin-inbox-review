@@ -1,0 +1,6 @@
+.env*
+__pycache__/
+.pytest_cache/
+.venv/
+*.log
+client-inbox.json
