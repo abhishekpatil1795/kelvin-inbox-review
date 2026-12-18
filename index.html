@@ -1,10 +1,148 @@
 <!doctype html>
-<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Kelvin · Inbox review</title>
-<link rel="stylesheet" href="./style.css">
-<header><strong>KELVIN / SUPPORT</strong><a href="/results.json" download>Export JSON ↓</a></header>
-<h1>Inbox review</h1>
-<p>11 December 2026 · 07:00 IST ticket snapshot · Demo only, delivery disabled</p>
-<nav id="filters"><input id="search" aria-label="Search cases" placeholder="Find a ticket or message"></nav>
-<p id="status" aria-live="polite">Loading decisions…</p><main id="list"></main>
-<script src="./app.js" defer></script></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inbox review · Kelvin</title>
+    <link rel="stylesheet" href="./style.css" />
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#review">Skip to case</a>
+    <header>
+      <strong><span class="logo" aria-hidden="true">K</span> Kelvin</strong>
+      <span class="banner">Demo – delivery disabled</span>
+      <button id="theme" aria-pressed="false">Dark mode</button>
+    </header>
+    <main>
+      <div class="title">
+        <div>
+          <h1>Inbox review</h1>
+          <p id="snapshot">Loading snapshot…</p>
+        </div>
+        <section class="metrics" aria-label="This session">
+          <div>Correction rate<strong id="rate">—</strong></div>
+          <div>Missed urgent<strong id="missed">—</strong></div>
+          <div>Avg. handling<strong id="duration">—</strong></div>
+        </section>
+      </div>
+      <details class="help">
+        <summary>About this demo and metrics</summary>
+        The clock starts at the last email. SLA time runs from receipt. Changes
+        stay in this tab until reload. Corrections are reviewed cases with an
+        edit or route change. Missed urgent counts cases you flag as urgent from
+        outside P0. Handling measures time spent viewing completed cases.
+        Approvals record a review decision only. No messages leave this page.<br /><label
+          ><input type="checkbox" id="keys" checked /> Enable single-key
+          shortcuts (A, E, X)</label
+        >
+      </details>
+      <div id="notice" role="status"></div>
+      <div id="loading" aria-label="Loading queue"></div>
+      <section id="error" hidden>
+        <h2>Couldn’t load the inbox</h2>
+        <button id="retry">Retry</button>
+      </section>
+      <div class="workspace" hidden>
+        <section class="queue" aria-label="Case queue">
+          <div class="tools">
+            <div class="line">
+              <h2>Cases <span id="count"></span></h2>
+              <button id="undo" disabled>Undo</button>
+            </div>
+            <form role="search">
+              <input
+                id="search"
+                type="search"
+                placeholder="Search cases, tickets, messages"
+                aria-label="Search cases"
+              />
+              <select id="route" aria-label="Filter by status">
+                <option value="">All statuses</option>
+                <option value="HUMAN">Escalated</option>
+                <option value="REVIEW">Needs review</option>
+                <option value="AUTO">Auto eligible</option>
+                <option value="SKIP">No reply</option>
+                <option value="DONE">Approved</option>
+              </select>
+              <select id="priority" aria-label="Filter by priority">
+                <option value="">All priorities</option>
+                <option>P0</option>
+                <option>P1</option>
+                <option>P2</option>
+                <option>P3</option>
+                <option>P4</option>
+              </select>
+            </form>
+            <div class="line">
+              <label><input id="all" type="checkbox" /> Select visible</label
+              ><small>Priority ↑ · Oldest first</small>
+            </div>
+            <div id="bulk" hidden>
+              <span id="selected"></span>
+              <button id="bulkAssign">Assign</button>
+              <button id="bulkX">Escalate</button>
+            </div>
+          </div>
+          <div id="list"></div>
+        </section>
+        <section id="review" tabindex="-1" aria-label="Case review">
+          <div class="line">
+            <button id="back">← Queue</button><small id="case"></small
+            ><span id="timer"></span>
+          </div>
+          <h2 id="subject"></h2>
+          <div class="line">
+            <span id="state"></span><button id="assign">Assign</button>
+          </div>
+          <div id="reason"></div>
+          <h3>Original email</h3>
+          <div id="history"></div>
+          <h3>Ticket record</h3>
+          <dl id="ticket"></dl>
+          <div class="line">
+            <h3><label for="draft">Reply draft</label></h3>
+            <small id="validation"></small>
+          </div>
+          <textarea id="draft" rows="4" readonly></textarea>
+          <div class="actions">
+            <button id="approve" class="primary" aria-keyshortcuts="A">
+              Approve <kbd>A</kbd>
+            </button>
+            <button id="edit" aria-keyshortcuts="E">Edit <kbd>E</kbd></button>
+            <button id="escalate" aria-keyshortcuts="X">
+              Escalate <kbd>X</kbd>
+            </button>
+            <button id="copy">Copy</button>
+          </div>
+          <label class="flag"
+            ><input type="checkbox" id="urgent" /> Flag as missed urgent</label
+          >
+        </section>
+      </div>
+      <footer>
+        <span>Kelvin Home Appliances · Sanitized sample</span
+        ><a href="./results.json" download>Export original decisions ↓</a>
+      </footer>
+    </main>
+    <dialog id="assignment">
+      <form method="dialog">
+        <h2>Assign cases</h2>
+        <label
+          >Team
+          <select id="team">
+            <option>Customer care</option>
+            <option>Safety desk</option>
+            <option>Field operations</option>
+            <option>Billing</option>
+            <option>Unassigned</option>
+          </select></label
+        >
+        <div class="actions">
+          <button value="cancel">Cancel</button
+          ><button class="primary" value="save">Assign</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
