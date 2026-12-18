@@ -1,43 +1,60 @@
 # Kelvin inbox review
 
-**[Try the live demo](https://kelvin-inbox-review.onrender.com)** — Explore all 24 routing decisions and draft replies. No sign-in required.
+**[Try the live demo](https://kelvin-inbox-review.onrender.com)** · [Client note](NOTE.md) · [Changes and 20 reproductions](CHANGELOG.md) · [Risk register](RISKS.md)
 
-Run `python run.py` with Python 3.11+ from this directory. No key, network, or packages required.
-Read [the report](outputs/results.md) or [JSON](outputs/results.json). To replay the original file, place
-`client-inbox.json` beside run.py. It takes precedence over the sanitized sample and is ignored by Git.
-Keep real customer data and reports out of source control.
+A review-only pilot for service emails. Delivery is disabled. The public workspace uses a sanitized fictional snapshot with synthetic sender and owner addresses. No sign-in needed.
 
-Run `python -m pytest -v` with pytest installed. The eight tests always use the sample and synthetic sensitive data.
+## Run
 
-## Design in ten lines
+Python 3.11+ with a UTF-8 terminal. Run `python run.py` without an API key or network. Run `python demo.py` and open http://127.0.0.1:8000 for the dashboard.
 
-1. Mask common phone, Aadhaar and email patterns before classification.
-2. Read subject and body together. Normalize SR and KH identifiers without guessing digits.
-3. Look up one exact ticket. An order ID alone cannot verify a refund.
-4. Sort by receipt time and group known tickets. All sample times are IST.
-5. Escalate hazards, threats, staff complaints, closed cases and started visits.
-6. Route vendor mail internally and hold sensitive or uncertain requests for review.
-7. Recognize a narrow set of English and Hinglish status questions.
-8. Fill fixed sentences exclusively from scheduled or awaiting-part records.
-9. Require an exact approved sentence, valid fields and no sensitive or banned content.
-10. Consolidate escalations on the last message and preserve one decision per email.
+| Input beside run.py | Destination | Eligible | Review | Escalate | No reply |
+|---|---|---:|---:|---:|---:|
+| sample.json | outputs/ | 7 | 9 | 6 | 2 |
+| Original client-inbox.json, without verified identities | outputs/private/ | 0 | 16 | 6 | 2 |
 
-## Demo and limits
+The CLI prints the selected source and creates results.json and results.md. The private input takes precedence. Keep private data on an access-controlled, unsynced machine. Git ignores both the private input and generated reports. The web app always reads sample.json. Never replace that fixture with live mail.
 
-Run `python demo.py` and open http://127.0.0.1:8000. The dashboard reads only sample.json.
-For Render, install with `pip install -r requirements.txt` and start with `gunicorn demo:app`.
-Set DATABASE_URL as a Render secret using a Neon connection with TLS. At startup the app upserts
-sanitized results into kelvin_demo and reads back a snapshot. Without the variable it uses memory.
-The public demo has no write endpoint. /health identifies the loaded snapshot.
+## Decision flow
 
-Delivery, forwarding and service changes are simulated. AUTO_SEND means eligible only.
-The offline rules cover this exercise, including common numeric identifiers. They do not inspect
-attachments or reliably detect every name, address or language. Batch grouping sees later messages.
-A first chaser stays in review unless the thread escalates.
+1. Require offset-aware ISO receipts and export time. Quarantine malformed messages with an error code.
+2. Normalize text, mask contact and document patterns, extract exact ticket and order references.
+3. Collapse duplicate IDs and same-sender normalized repeats within five minutes.
+4. Suppress automated messages and check threats before ordinary service requests.
+5. Compare visit start in Asia/Kolkata with the receipt instant. Reject conflicting records.
+6. Assign priority and a proposed response target. Group escalations by ticket with one draft.
+7. Limit a sender to five distinct messages per ten minutes. Flag three distinct ticket references.
+8. Require sender and owner equality, fresh data, eligible status and allowlisted wording.
+9. Fill English or Hinglish templates with verified facts. Reject unexpected text or invalid facts.
+10. Recheck live state at the optional dispatch boundary. No delivery adapter is connected.
 
-There is no model switch in this version. To enable a real model, add an optional adapter behind
-a server-side MODEL_API_KEY for review drafts only. Pass the language, reason and allowlisted
-fields of one matching ticket, never the email or export. Keep automatic replies deterministic.
+## Trusted input and controls
 
-**One improvement with more time** — recheck the live ticket and thread immediately before dispatch
-to catch schedule changes and new complaints.
+The inbox is an array under `inbox`. Each message needs id, subject, body and received. Pass a trusted gateway identity in sender and optional headers as a mapping. The open_tickets_export object contains exported_at and tickets. Each ticket has ticket, owner, status, visit_date and slot. See sample.json. A raw From header is insufficient proof of identity.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| BUSINESS_TZ | Asia/Kolkata | Slot timezone. This pilot presents IST. Retest display and DST before changing markets. |
+| MAX_EXPORT_MINUTES | 600 | Maximum age at receipt for this historical replay. Future exports fail eligibility. |
+| DELIVERY_PAUSED | 1 | Only 0 enables the injected dispatch function. Leave paused in the pilot. |
+| DATABASE_URL | unset | Optional TLS Postgres secret for the public fixture only. |
+
+The proposed continuous response targets are P0 safety or abuse within 15 minutes, P1 legal, closed, integrity or started visits within 60 minutes, P2 follow-up within 4 hours and P3 routine review within 8 hours. P4 suppression has no reply target. The replay clock starts at the final receipt. Cases sort by priority then oldest receipt. A first follow-up is reviewed. A second follow-up escalates the thread.
+
+`security.dispatch` requires trusted fetch_live, now and deliver callbacks. Fetch must supply a complete current thread, rate decision and export at most 30 seconds old. Additional messages, changes affecting the reply, unavailable checks and pause block delivery. The integration must enforce transactional idempotency using the message ID. Approvals in the browser never invoke this function.
+
+## Review workspace
+
+Filter by status or priority, search the sample and select a case. A approves locally, E edits and X escalates. Shortcuts can be disabled under About. Bulk actions cover assignment and escalation. Undo retains 50 changes. Session actions reset on reload. Only filters enter the URL. Use synthetic search terms. Export returns original decisions. Missed urgent is a reviewer flag count, independent of the test corpus.
+
+## Verification
+
+Use an isolated environment. Install the pinned dependencies with `python -m pip install -r requirements.lock`. Run `python -m pytest -q` and `python corpus.py`. See [precision and recall](precision.md) for the 207 labeled synthetic messages. The report scores phrase rules separately, so an email may trigger several. The corpus is also used for development. It cannot estimate field performance.
+
+For the browser check, install Chromium with `python -m playwright install chromium`, then run `python check_ui.py`. Optionally set AXE to a local axe.min.js file to enable automated accessibility checks and CHROME_BIN to a local Chromium executable. CI runs offline tests and verifies report consistency after installing dependencies. Regenerate the lock with `uv pip compile requirements-dev.txt --universal -o requirements.lock --no-emit-index-url`.
+
+Render uses `pip install -r requirements.txt` and `gunicorn demo:app`. The first snapshot request verifies a round trip through kelvin_demo when configured. Failure serves memory until restart. /health checks fixture readiness and assets, returns ok or degraded, and returns 503 when the application cannot serve the fixture. It does not continuously probe Postgres.
+
+## What is simulated
+
+There is no AI call, live mailbox, refund action or external forwarding. For an optional future model, add a server-only MODEL_API_KEY adapter for review drafts, passing only language, reason and allowlisted fields from one record. Keep automatic wording constrained. The first production investment should be an authenticated, transactional inbox and dispatch integration. See [release gates](RISKS.md).

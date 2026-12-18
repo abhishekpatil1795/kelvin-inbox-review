@@ -1,4 +1,5 @@
 """Independent, manually labeled phrases. One | delimited cell per test email body."""
+
 from pathlib import Path
 from rules import RULES, clean, mask
 
@@ -51,17 +52,29 @@ def corpus():
 
 
 def evaluate():
-    records = [(label, {name for name, rule in RULES.items() if rule.search(mask(clean(text)))})
-               for label, text in corpus()]
-    lines = ["# Phrase rule evaluation", "",
-             f"{len(records)} synthetic messages. Each rule is scored against all other labels.",
-             "This measures phrase detection on a development set, not production triage accuracy.", "",
-             "Rule | TP | FP | FN | Precision | Recall", "---|---:|---:|---:|---:|---:"]
+    records = [
+        (
+            label,
+            {name for name, rule in RULES.items() if rule.search(mask(clean(text)))},
+        )
+        for label, text in corpus()
+    ]
+    lines = [
+        "# Phrase rule evaluation",
+        "",
+        f"{len(records)} synthetic messages. Each rule is scored against all other labels.",
+        "This measures phrase detection on a development set, not production triage accuracy.",
+        "",
+        "Rule | TP | FP | FN | Precision | Recall",
+        "---|---:|---:|---:|---:|---:",
+    ]
     for name in RULES:
         tp = sum(label == name and name in hits for label, hits in records)
         fp = sum(label != name and name in hits for label, hits in records)
         fn = sum(label == name and name not in hits for label, hits in records)
-        lines.append(f"{name} | {tp} | {fp} | {fn} | {tp/max(1,tp+fp):.1%} | {tp/max(1,tp+fn):.1%}")
+        lines.append(
+            f"{name} | {tp} | {fp} | {fn} | {tp / max(1, tp + fp):.1%} | {tp / max(1, tp + fn):.1%}"
+        )
     return "\n".join(lines) + "\n"
 
 
