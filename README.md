@@ -37,7 +37,7 @@ The inbox is an array under `inbox`. Each message needs id, subject, body and re
 | BUSINESS_TZ | Asia/Kolkata | Slot timezone. This pilot presents IST. Retest display and DST before changing markets. |
 | MAX_EXPORT_MINUTES | 600 | Maximum age at receipt for this historical replay. Future exports fail eligibility. |
 | DELIVERY_PAUSED | 1 | Only 0 enables the injected dispatch function. Leave paused in the pilot. |
-| DATABASE_URL | unset | Optional TLS Postgres secret for the public fixture only. |
+| DATABASE_URL | unset | TLS Postgres connection for the fixture and isolated review journals on Render. |
 
 The proposed continuous response targets are P0 safety or abuse within 15 minutes, P1 legal, closed, integrity or started visits within 60 minutes, P2 follow-up within 4 hours and P3 routine review within 8 hours. P4 suppression has no reply target. The replay clock starts at the final receipt. Cases sort by priority then oldest receipt. A first follow-up is reviewed. A second follow-up escalates the thread.
 
@@ -45,7 +45,13 @@ The proposed continuous response targets are P0 safety or abuse within 15 minute
 
 ## Review workspace
 
-Filter by status or priority, search the sample and select a case. A approves locally, E edits and X escalates. Shortcuts can be disabled under About. Bulk actions cover assignment and escalation. Undo retains 50 changes. Session actions reset on reload. Only filters enter the URL. Use synthetic search terms. Export returns original decisions. Missed urgent is a reviewer flag count, independent of the test corpus.
+Filter by status or priority, search the sample and select a case. A approves a saved draft, E edits and X escalates. Disable shortcuts in Guide & shortcuts. Approving records a decision only. Drafts save after 750 ms of inactivity or with Save draft. Wait for **All saved** before refreshing. Bulk assignment and escalation each create one event. Use the case History button or Activity log to see changes and previous draft versions. Undo appends a compensating event. Export downloads the original decisions.
+
+## Review storage
+
+Render connects to Neon over DATABASE_URL. Local runs without that variable use outputs/reviews.sqlite3. The server creates kelvin_review_events on first use. This table is independent of the replaceable inbox snapshot. GET ./reviews reads this browser’s history and current case state. POST ./reviews validates a named action, case IDs and the expected revision. A unique workspace and revision pair prevents stale writes. A conflicting tab must reload. Failed database writes cannot silently switch to local storage.
+
+The browser receives a random HttpOnly, SameSite=Strict cookie with Secure on Render. The server stores its digest. Anyone using the same profile shares its demo workspace. The cookie lasts 30 days from creation. Losing the cookie loses access. This is an anonymous demo without cross-device staff accounts. Cookie expiry does not delete the database history. Only use fictional drafts and search terms. Each workspace is limited to 1,000 events and draft text to 2,000 characters. No send endpoint exists.
 
 ## Verification
 

@@ -1,8 +1,10 @@
-"""Read-only WSGI app. No network access until a request needs the snapshot."""
+"""Review-only WSGI app. No network access until a request needs the snapshot."""
 
 import json
 import os
 from functools import lru_cache
+
+import reviews
 from run import ROOT, process
 
 ASSETS = {
@@ -87,16 +89,32 @@ def response(path):
 def app(environ, start_response):
     method = environ.get("REQUEST_METHOD", "GET")
     headers = HEADERS.copy()
-    if method not in ("GET", "HEAD"):
+    actions = environ["PATH_INFO"] == "/reviews"
+    allowed = ("GET", "HEAD", "POST") if actions else ("GET", "HEAD")
+    if method not in allowed:
         status, mime, body = (
             "405 Method Not Allowed",
             "text/plain",
             b"Method not allowed",
         )
-        headers.append(("Allow", "GET, HEAD"))
+        headers.append(("Allow", ", ".join(allowed)))
     else:
         try:
-            status, mime, body = response(environ["PATH_INFO"])
+            if actions:
+                payload = reviews.handle(environ, headers, snapshot()[0])
+                status, mime, body = (
+                    "200 OK",
+                    "application/json",
+                    json.dumps(payload).encode(),
+                )
+            else:
+                status, mime, body = response(environ["PATH_INFO"])
+        except reviews.Rejected as error:
+            status, mime, body = (
+                error.status,
+                "application/json",
+                json.dumps({"error": str(error)}).encode(),
+            )
         except Exception:
             status, mime, body = "503 Service Unavailable", "text/plain", b"Unavailable"
     start_response(

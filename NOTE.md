@@ -1,10 +1,10 @@
 # Kelvin Home Appliances | Supervised inbox pilot
 
-**Recommendation for Monday** — Use the dashboard for a staff review exercise. Keep sending switched off. The team can try the [demo](https://kelvin-inbox-review.onrender.com) without signing in. It contains fictional messages and locally simulated actions.
+**Recommendation for Monday** — Use the dashboard for a staff review exercise. Keep sending switched off. The team can try the [demo](https://kelvin-inbox-review.onrender.com) without signing in. It contains fictional messages and a separate practice queue for each browser profile.
 
 ## What the team will see
 
-The 24 messages become 21 cases. The queue puts safety and staff misconduct first. Reviewers can see the original redacted email, service record, reason and a draft when appropriate. They can edit, assign, escalate or approve a case for practice. Refreshing clears those decisions.
+The 24 messages become 21 cases. The queue puts safety and staff misconduct first. Reviewers can see the original redacted email, service record, reason and a draft when appropriate. They can edit, assign, escalate or approve a case for practice. Decisions survive refresh in the same browser. The activity log records changes and undo actions. Only enter fictional details. Assigning a case does not contact a team or send an email.
 
 The original export provides no way to verify who owns a ticket. **None of the original messages qualifies for automatic delivery.** Sixteen require review, six need escalation and two belong outside customer support. With fictional matching identities in the demo, seven routine enquiries qualify for a suggested automatic reply. This small exercise cannot predict savings across 1,800 weekly emails.
 

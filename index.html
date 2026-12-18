@@ -3,60 +3,127 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Inbox review · Kelvin</title>
+    <title>Inbox · Kelvin Support</title>
     <link rel="stylesheet" href="./style.css" />
     <script defer src="./app.js"></script>
   </head>
   <body>
     <a class="skip" href="#review">Skip to case</a>
-    <header>
-      <strong><span class="logo" aria-hidden="true">K</span> Kelvin</strong>
-      <span class="banner">Demo – delivery disabled</span>
-      <button id="theme" aria-pressed="false">Dark mode</button>
-    </header>
-    <main>
-      <div class="title">
-        <div>
-          <h1>Inbox review</h1>
-          <p id="snapshot">Loading snapshot…</p>
-        </div>
-        <section class="metrics" aria-label="This session">
-          <div>Correction rate<strong id="rate">—</strong></div>
-          <div>Missed urgent<strong id="missed">—</strong></div>
-          <div>Avg. handling<strong id="duration">—</strong></div>
-        </section>
+    <aside aria-label="Workspace" id="sidebar">
+      <div class="brand">
+        <svg viewBox="0 0 36 36" width="34" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#b5afff" />
+          <path d="M9 8h5v20H9zm6 10L23 8h6l-8 10 8 10h-6z" fill="#19213b" />
+        </svg>
+        Kelvin
       </div>
-      <details class="help">
-        <summary>About this demo and metrics</summary>
-        The clock starts at the last email. SLA time runs from receipt. Changes
-        stay in this tab until reload. Corrections are reviewed cases with an
-        edit or route change. Missed urgent counts cases you flag as urgent from
-        outside P0. Handling measures time spent viewing completed cases.
-        Approvals record a review decision only. No messages leave this page.<br /><label
-          ><input type="checkbox" id="keys" checked /> Enable single-key
-          shortcuts (A, E, X)</label
-        >
-      </details>
-      <div id="notice" role="status"></div>
-      <div id="loading" aria-label="Loading queue"></div>
+      <div class="sideGroup">
+        <p class="caption">Workspace</p>
+        <button id="inbox" class="navBtn chosen">
+          <i data-icon="inbox"></i>Inbox <span id="total"></span>
+        </button>
+        <button id="showAudit" class="navBtn">
+          <i data-icon="clock"></i>Activity log
+        </button>
+      </div>
+      <div class="sideGroup views">
+        <p class="caption">Case views</p>
+        <button data-view="HUMAN">
+          <i data-icon="flag"></i>Escalated <span></span>
+        </button>
+        <button data-view="REVIEW">
+          <i data-icon="eye"></i>Needs review <span></span>
+        </button>
+        <button data-view="AUTO">
+          <i data-icon="bolt"></i>Auto eligible <span></span>
+        </button>
+        <button data-view="DONE">
+          <i data-icon="check"></i>Approved <span></span>
+        </button>
+        <button data-view="SKIP">
+          <i data-icon="mute"></i>No reply <span></span>
+        </button>
+      </div>
+      <div class="sideEnd">
+        <button id="about">
+          <i data-icon="help"></i>Guide &amp; shortcuts
+        </button>
+        <button id="theme" aria-pressed="false">
+          <i data-icon="moon"></i>Dark mode
+        </button>
+        <div class="identity">
+          <span>KR</span>
+          <div>Kelvin reviewer<small>Demo workspace</small></div>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <div class="line">
+          <button id="menu" aria-label="Open navigation" aria-expanded="false">
+            <i data-icon="menu"></i>
+          </button>
+          <span class="crumb">Support <span> / </span></span>
+          <h1>Inbox</h1>
+          <span class="banner"
+            ><i data-icon="lock"></i>Demo – delivery disabled</span
+          >
+        </div>
+        <div class="topActions">
+          <span id="sync" role="status">Connecting…</span>
+          <button id="undo" disabled title="Undo last saved action">
+            <i data-icon="undo"></i>Undo
+          </button>
+          <a
+            href="./results.json"
+            download
+            class="button"
+            title="Export original decisions"
+            ><i data-icon="download"></i>Export</a
+          >
+        </div>
+      </header>
+      <div id="notice" role="status" hidden></div>
+      <section class="metrics" aria-label="Workspace metrics">
+        <div>
+          <i data-icon="stack"></i>
+          <div>Reviewed<strong id="progress">—</strong></div>
+        </div>
+        <div>
+          <i data-icon="edit"></i>
+          <div>Correction rate<strong id="rate">—</strong></div>
+        </div>
+        <div>
+          <i data-icon="flag"></i>
+          <div>Missed urgent<strong id="missed">—</strong></div>
+        </div>
+        <div>
+          <i data-icon="clock"></i>
+          <div>Avg. handling<strong id="duration">—</strong></div>
+        </div>
+      </section>
+      <div id="loading" aria-label="Loading inbox"></div>
       <section id="error" hidden>
-        <h2>Couldn’t load the inbox</h2>
+        <h2>Couldn’t load your workspace</h2>
+        <p>Check your connection and try again. Saved decisions are kept.</p>
         <button id="retry">Retry</button>
       </section>
       <div class="workspace" hidden>
         <section class="queue" aria-label="Case queue">
           <div class="tools">
-            <div class="line">
-              <h2>Cases <span id="count"></span></h2>
-              <button id="undo" disabled>Undo</button>
+            <div class="line split">
+              <h2>Case queue <span id="count"></span></h2>
+              <small>Priority ↑</small>
             </div>
             <form role="search">
-              <input
-                id="search"
-                type="search"
-                placeholder="Search cases, tickets, messages"
-                aria-label="Search cases"
-              />
+              <label class="search"
+                ><i data-icon="search"></i
+                ><input
+                  type="search"
+                  id="search"
+                  aria-label="Search cases"
+                  placeholder="Search emails or tickets"
+              /></label>
               <select id="route" aria-label="Filter by status">
                 <option value="">All statuses</option>
                 <option value="HUMAN">Escalated</option>
@@ -74,9 +141,9 @@
                 <option>P4</option>
               </select>
             </form>
-            <div class="line">
+            <div class="line split">
               <label><input id="all" type="checkbox" /> Select visible</label
-              ><small>Priority ↑ · Oldest first</small>
+              ><small id="snapshot"></small>
             </div>
             <div id="bulk" hidden>
               <span id="selected"></span>
@@ -87,43 +154,63 @@
           <div id="list"></div>
         </section>
         <section id="review" tabindex="-1" aria-label="Case review">
-          <div class="line">
-            <button id="back">← Queue</button><small id="case"></small
-            ><span id="timer"></span>
+          <div class="line split">
+            <div class="line">
+              <button id="back">← Queue</button><span id="case"></span
+              ><span id="timer"></span>
+            </div>
+            <div class="line">
+              <button id="caseAudit" title="Case history">
+                <i data-icon="clock"></i>History
+                <span id="changes"></span></button
+              ><button id="assign"><i data-icon="user"></i>Assign</button>
+            </div>
           </div>
           <h2 id="subject"></h2>
-          <div class="line">
-            <span id="state"></span><button id="assign">Assign</button>
+          <div id="state"></div>
+          <div class="reason">
+            <i data-icon="shield"></i>
+            <div>
+              <strong>Routing reason</strong>
+              <div id="reason"></div>
+            </div>
           </div>
-          <div id="reason"></div>
-          <h3>Original email</h3>
+          <div class="sectionHead">
+            <h3><i data-icon="mail"></i>Original email</h3>
+          </div>
           <div id="history"></div>
-          <h3>Ticket record</h3>
+          <div class="sectionHead">
+            <h3><i data-icon="ticket"></i>Ticket record</h3>
+          </div>
           <dl id="ticket"></dl>
-          <div class="line">
-            <h3><label for="draft">Reply draft</label></h3>
+          <div class="sectionHead">
+            <h3>
+              <i data-icon="edit"></i><label for="draft">Reply draft</label>
+            </h3>
             <small id="validation"></small>
           </div>
-          <textarea id="draft" rows="4" readonly></textarea>
+          <textarea id="draft" rows="3" maxlength="2000" readonly></textarea>
+          <div id="editTools" hidden>
+            <small>Autosaves after typing. Use fictional details only.</small
+            ><button id="save">Save draft</button>
+          </div>
           <div class="actions">
             <button id="approve" class="primary" aria-keyshortcuts="A">
-              Approve <kbd>A</kbd>
+              <i data-icon="check"></i>Approve <kbd>A</kbd>
             </button>
-            <button id="edit" aria-keyshortcuts="E">Edit <kbd>E</kbd></button>
+            <button id="edit" aria-keyshortcuts="E">
+              <i data-icon="edit"></i>Edit <kbd>E</kbd>
+            </button>
             <button id="escalate" aria-keyshortcuts="X">
-              Escalate <kbd>X</kbd>
+              <i data-icon="flag"></i>Escalate <kbd>X</kbd>
             </button>
-            <button id="copy">Copy</button>
+            <button id="copy"><i data-icon="copy"></i>Copy</button>
           </div>
           <label class="flag"
             ><input type="checkbox" id="urgent" /> Flag as missed urgent</label
           >
         </section>
       </div>
-      <footer>
-        <span>Kelvin Home Appliances · Sanitized sample</span
-        ><a href="./results.json" download>Export original decisions ↓</a>
-      </footer>
     </main>
     <dialog id="assignment">
       <form method="dialog">
@@ -143,6 +230,45 @@
           ><button class="primary" value="save">Assign</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="audit">
+      <div class="line split">
+        <h2 id="logTitle">Activity log</h2>
+        <button class="close" aria-label="Close activity">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <p id="logInfo"></p>
+      <ol id="events"></ol>
+    </dialog>
+    <dialog id="guide">
+      <div class="line split">
+        <h2>Review guide</h2>
+        <button class="close" aria-label="Close guide">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <p id="sampleInfo"></p>
+      <p>
+        This is a simulated inbox. No email can be sent. Saved changes and their
+        history are private to this browser’s demo cookie for 30 days. Only
+        enter fictional text. Clearing cookies loses access. Export downloads
+        the original decisions.
+      </p>
+      <p>
+        The replay starts at the last email. P0 cases come first. SLA time runs
+        from receipt. Corrections are completed cases with an edit or manual
+        routing change. Missed urgent counts reviewer flags. Handling measures
+        active review time.
+      </p>
+      <p>
+        Press A to approve, E to edit or X to escalate. Undo adds a new audit
+        entry.
+      </p>
+      <label
+        ><input id="keys" type="checkbox" checked /> Enable single-key
+        shortcuts</label
+      >
     </dialog>
   </body>
 </html>

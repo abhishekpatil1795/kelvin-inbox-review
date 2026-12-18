@@ -1,9 +1,12 @@
 """Local browser smoke check. Run after playwright install chromium."""
 
 import os
+import tempfile
 import threading
-from wsgiref.simple_server import make_server, WSGIRequestHandler
+from wsgiref.simple_server import WSGIRequestHandler, make_server
+
 from playwright.sync_api import sync_playwright
+
 import demo
 
 
@@ -14,6 +17,8 @@ class Quiet(WSGIRequestHandler):
 
 def main():
     os.environ.pop("DATABASE_URL", None)
+    tmp = tempfile.TemporaryDirectory()
+    os.environ["REVIEW_DB"] = tmp.name + "/reviews.sqlite3"
     with (
         make_server("127.0.0.1", 0, demo.app, handler_class=Quiet) as server,
         sync_playwright() as pw,
@@ -24,10 +29,14 @@ def main():
             viewport={"width": 1280, "height": 860},
             permissions=["clipboard-write", "clipboard-read"],
         )
-        page.set_default_timeout(3500)
+        page.set_default_timeout(6000)
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"http://127.0.0.1:{server.server_port}")
+        page.goto(
+            os.getenv("DEMO_TEST_URL", f"http://127.0.0.1:{server.server_port}"),
+            timeout=90000,
+        )
+        page.set_default_timeout(20000 if os.getenv("DEMO_TEST_URL") else 6500)
         page.wait_for_selector(".active")
         assert page.locator(".row").count() == 21
         assert "P0" in page.inner_text("#case")
@@ -53,17 +62,66 @@ def main():
         page.click("#copy")
         assert page.evaluate("navigator.clipboard.readText()") == "Revised sample"
         page.keyboard.press("a")
-        assert "Approved" in page.inner_text("#state")
+        page.locator("#state").filter(has_text="Approved").wait_for()
+        page.reload()
+        page.locator("#state").filter(has_text="Approved").wait_for()
+        assert page.input_value("#draft") == "Revised sample"
+        page.click("#caseAudit")
+        assert page.locator("#events li").count() == 2
+        assert "Edited draft" in page.inner_text("#events")
+        page.keyboard.press("Escape")
         page.click("#undo")
+        page.locator("#sync").filter(has_text="All saved").wait_for()
         page.keyboard.press("x")
-        assert "Escalated" in page.inner_text("#state")
+        page.locator("#state").filter(has_text="Escalated").wait_for()
+        page.reload()
+        page.locator("#state").filter(has_text="Escalated").wait_for()
         page.click("#undo")
+        page.locator("#sync").filter(has_text="All saved").wait_for()
         page.fill("#search", "")
         page.check("#all")
         page.click("#bulkAssign")
         page.click("dialog .primary")
         page.locator("#state").filter(has_text="Customer care").wait_for()
+        page.reload()
+        page.locator("#state").filter(has_text="Customer care").wait_for()
+        page.click("#showAudit")
+        assert page.locator("#events li").count() == 6
+        page.keyboard.press("Escape")
+        print(
+            "Verified persisted edits, approval, escalation, bulk assignment and undo events after reload"
+        )
         page.click("#undo")
+        page.locator("#sync").filter(has_text="All saved").wait_for()
+        page.fill("#search", "m05")
+        page.click("#edit")
+        page.fill("#draft", "Draft saved after idle")
+        page.locator("#validation").filter(has_text="Draft saved").wait_for()
+        page.reload()
+        page.wait_for_selector(".active")
+        assert page.input_value("#draft") == "Draft saved after idle"
+        page.click("#edit")
+        page.route(
+            "**/reviews",
+            lambda route: route.fulfill(status=503, body="Unavailable"),
+            times=1,
+        )
+        page.fill("#draft", "Retry this draft")
+        page.locator("#notice").filter(has_text="Save failed").wait_for()
+        assert page.inner_text("#sync") == "Unsaved draft"
+        page.click("#save")
+        page.locator("#sync").filter(has_text="All saved").wait_for()
+        page.reload()
+        page.wait_for_selector(".active")
+        assert page.input_value("#draft") == "Retry this draft"
+        separate = browser.new_page()
+        separate.goto(page.url)
+        separate.wait_for_selector(".active")
+        assert separate.input_value("#draft") != "Retry this draft"
+        separate.close()
+        print(
+            "Verified autosave, recovery from failed save and isolation between browser profiles"
+        )
         page.fill("#search", "SR-40112")
         page.locator("#history summary").first.click()
         page.fill("#search", "absent")
@@ -75,7 +133,7 @@ def main():
         )
         page.fill("#search", "")
         for width in (320, 390, 768, 1024):
-            page.set_viewport_size(dict(width=width, height=800))
+            page.set_viewport_size({"width": width, "height": 800})
             assert page.evaluate(
                 "document.documentElement.scrollWidth <= innerWidth"
             ), width
@@ -89,6 +147,7 @@ def main():
         print("320–1024px overflow checks and retry OK")
         browser.close()
         server.shutdown()
+        tmp.cleanup()
 
 
 if __name__ == "__main__":
