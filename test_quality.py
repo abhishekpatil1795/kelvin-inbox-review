@@ -130,3 +130,20 @@ def test_cli(tmp_path, private):
         1 if private else 24
     )
     assert (target / "results.md").exists()
+
+def test_pooler_connection(monkeypatch):
+    import psycopg
+    from unittest.mock import MagicMock
+
+    rows = [{"id": "message"}]
+    db = MagicMock()
+    db.__enter__.return_value = db
+    db.execute.return_value = [("message", rows[0])]
+
+    def connect(url, **kwargs):
+        assert "options" not in kwargs
+        return db
+
+    monkeypatch.setattr(psycopg, "connect", connect)
+    assert demo.persist("fake", rows) == rows
+    db.execute.assert_any_call("SET LOCAL statement_timeout = 4000")

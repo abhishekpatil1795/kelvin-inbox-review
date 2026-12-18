@@ -25,9 +25,9 @@ HEADERS = [
 def persist(url, rows):
     import psycopg
 
-    with psycopg.connect(
-        url, connect_timeout=4, options="-c statement_timeout=4000"
-    ) as db:
+    with psycopg.connect(url, connect_timeout=8) as db:
+        # The pooled endpoint rejects startup options. Scope the limit to this transaction.
+        db.execute("SET LOCAL statement_timeout = 4000")
         db.execute(
             "CREATE TABLE IF NOT EXISTS kelvin_demo (id text PRIMARY KEY, result jsonb NOT NULL)"
         )
