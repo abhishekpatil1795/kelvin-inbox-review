@@ -1,5 +1,7 @@
 # Kelvin inbox review
 
+**[Try the live demo](https://kelvin-inbox-review.onrender.com)** — Explore all 24 routing decisions and draft replies. No sign-in required.
+
 Run `python run.py` with Python 3.11+ from this directory. No key, network, or packages required.
 Read [the report](outputs/results.md) or [JSON](outputs/results.json). To replay the original file, place
 `client-inbox.json` beside run.py. It takes precedence over the sanitized sample and is ignored by Git.
