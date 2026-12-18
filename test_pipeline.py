@@ -64,7 +64,11 @@ def test_validator_attacks():
 def test_auto_facts():
     for m in rows.values():
         if m["route"] == AUTO:
-            r = tickets[m["case_id"]]
+            original = next(msg for msg in data["inbox"] if msg["id"] == m["id"])
+            digits, = re.findall(r"\bsr[- ](\d{5})\b", original["subject"]+" "+original["body"], re.I)
+            r = next(ticket for ticket in data["open_tickets_export"]["tickets"]
+                     if ticket["ticket"] == "SR-" + digits)
+            assert original["sender"] == r["owner"] and r["ticket"] == m["case_id"]
             text = m["draft_reply"]
             assert m["validator_result"] == "PASS" and r["ticket"] in text
             assert re.findall(r"\d{4}-\d\d-\d\d", text) == ([r["visit_date"]] if r["visit_date"] else [])

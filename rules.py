@@ -32,21 +32,21 @@ def words(pattern):
 
 RULES = {
     "safety": words(
-        r"burn(?:ing|t|s)?|smells?|smok(?:e|ing)|shock|sparks?|sparking|fire|aag|dhua[nm]?|"
+        r"burn(?:ing|t|s)?|smells?|smkoe|smok(?:e|ing)?|shock|sparks?|sparking|fire|aag|dhua[nm]?|"
         r"explod(?:e[ds]?|ing)|explosion|overheat(?:s|ing|ed)?|melting|electric(?:al)?\s+current|"
         r"kar[ae]nt|jal raha|blast|फट गया|अग्नि|आग|धुआ[ंँ]?|करंट|धमाका|पिघल(?:ना| रहा| गई)|"
         r"गर्म हो रहा|जल रहा|चिंगारी|झटका|बिजली का झटका"),
     "abuse": words(
-        r"rude|misconduct|cash|harass(?:ed|ing|ment)?|inappropriate(?:\s+behaviou?r)?|"
+        r"rude|misconduct|cash|harasment|harass(?:ed|ing|ment)?|inappropriate(?:\s+behaviou?r)?|"
         r"wrong technician behaviou?r|abuse[d]?|abusive|molest(?:ed|ation)?|unwanted touch|"
         r"badtameezi|badtamizi|chedchad|extra\s+(?:money|paise|rs|rupees)|"
         r"(?:asked for|demand(?:s|ed|ing)?|pay|give)\s+(?:an?\s+)?(?:extra\s+)?(?:rs\.?|rupees|₹\s*\d+|\d+\s*rupees)|"
         r"(?:rs\.?\s*\d+|\d+\s*(?:rupees|rs|rupaye|paise))\s*(?:extra|demanded|maange|mange)|"
         r"पैसे मांगे|रुपये मांगे|उत्पीड़न|बदतमीजी|छेड़छाड़|अनुचित व्यवहार|गाली"),
-    "legal": words(r"consumer\s+(?:forum|court)|legal|lawyer|sue|police|fir|पुलिस|एफआईआर|उपभोक्ता (?:अदालत|फोरम)"),
+    "legal": words(r"consumer\s+(?:forum|court|cort)|legal|lawyer|sue|police|fir|पुलिस|एफआईआर|उपभोक्ता (?:अदालत|फोरम)"),
     "invoice": words(r"invoice\b.*?\boverdue"),
     "sales": words(r"partnership\b.*?\bplatform|sales pitch"),
-    "document": words(r"aadha?r|aadhar|आधार|pan card|dob|date of birth|redacted"),
+    "document": words(r"aadhaa?r|adhar|आधार|pan card|dob|date of birth|redacted"),
     "refund": words(r"refunds?|money back"),
     "cancel": words(r"cancel(?:lation|led|ing)?"),
     "install": words(r"installation"),

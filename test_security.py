@@ -1,4 +1,3 @@
-from copy import deepcopy
 import pytest
 import security
 from test_regression import batch, MSG, ROW, one, p
