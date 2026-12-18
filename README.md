@@ -4,6 +4,13 @@
 
 A review-only pilot for service emails. Delivery is disabled. The public workspace uses a sanitized fictional snapshot with synthetic sender and owner addresses. No sign-in needed.
 
+## Results for all 24 emails
+
+- **Original inbox** · [Read the decisions](examples/original.md) · [Full JSON](examples/original.json)
+- **Demo with synthetic identities** · [Read the decisions](examples/demo.md) · [Full JSON](examples/demo.json)
+
+The original export cannot establish who owns a ticket. Adding matching fictional identities in the demo makes seven routine enquiries eligible. Neither run sends email. Both snapshots omit email bodies, sender addresses and identity numbers.
+
 ## Run
 
 Python 3.11+ with a UTF-8 terminal. Run `python run.py` without an API key or network. Run `python demo.py` and open http://127.0.0.1:8000 for the dashboard.
@@ -27,6 +34,29 @@ The CLI prints the selected source and creates results.json and results.md. The 
 8. Require sender and owner equality, fresh data, eligible status and allowlisted wording.
 9. Fill English or Hinglish templates with verified facts. Reject unexpected text or invalid facts.
 10. Recheck live state at the optional dispatch boundary. No delivery adapter is connected.
+
+## Scaling to 1,800 emails a week
+
+That is about **7,800 emails per month**, or **45 per hour** if all mail arrives during a 40-hour work week. I would start with one web service and one background worker. The pilot currently runs a batch. A live rollout would need three changes.
+
+1. Store incoming mail in a durable Postgres queue keyed by mailbox and message ID. Acknowledge receipt only after the write succeeds. Retry temporary failures and send repeated failures to a person.
+2. Process messages in order per ticket, prioritize safety cases and recheck ownership, appointment details and thread history before any future send. Give each outbound reply a unique key so retries cannot send it twice.
+3. Test a burst of 450 emails in one hour, ten times the assumed average. Monitor the oldest waiting case, urgent cases nearing 15 minutes and reviewer corrections. Add workers if processing falls behind. Every minute of average handling time across all 1,800 emails consumes 30 staff hours a week.
+
+### Estimated monthly cost
+
+A small always-on team deployment would cost **about US$59 per month** for hosting and database usage under these assumptions. This is a planning estimate, separate from the free demo.
+
+| Item | Assumption | USD/month |
+|---|---|---:|
+| [Render Pro workspace](https://render.com/pricing) | One team workspace | $25.00 |
+| [Render compute](https://render.com/pricing) | One web service and one worker at $7 each | $14.00 |
+| [Neon Launch compute](https://neon.com/pricing) | Average 0.25 compute units × 730 hours × $0.106 per compute-unit hour | $19.35 |
+| [Neon storage](https://neon.com/pricing) | 1 GB at $0.35 per GB-month | $0.35 |
+| Model API | Rules and templates only | $0.00 |
+| **Total** | | **$58.70** |
+
+This assumes an existing mailbox and ticket system. Staff time, integration work, taxes, extra transfer, backups and monitoring are excluded. Measure peak volume, database use and average review time during the pilot before budgeting for a wider rollout.
 
 ## Trusted input and controls
 
